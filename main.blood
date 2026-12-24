@@ -11,6 +11,11 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
     }
     if queue.len() == 1 {
         let message = queue.dequeue() ?? Message { id: 0, topic: "", payload: "" }
+        queue.nack(move message)
+    }
+    if queue.in_flight_len() == 0 && queue.len() == 1 {
+        let message = queue.dequeue() ?? Message { id: 0, topic: "", payload: "" }
         std.sys.Stdio.write_out(message.payload)?
+        queue.ack(move message)
     }
 }
