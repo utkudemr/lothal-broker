@@ -50,3 +50,76 @@ test "dequeue returns messages in FIFO order" {
 
     assert queue.dequeue().is_none()
 }
+
+test "dequeue marks a message as in flight" {
+    let q = InMemoryQueue.new()
+    let message = Message { id: 1, topic: "orders", payload: "hello" }
+    q.enqueue(move message)
+
+    let got = q.dequeue()
+    assert got.is_some()
+    assert q.in_flight_len() == 1
+    assert q.len() == 0
+    assert q.is_empty()
+
+    let message = got ?? Message { id: 0, topic: "", payload: "" }
+    assert message.id == 1
+    q.ack(move message)
+    assert q.in_flight_len() == 0
+}
+
+test "nack requeues a message at the front for redelivery" {
+    let q = InMemoryQueue.new()
+    q.enqueue(Message { id: 1, topic: "orders", payload: "first" })
+    q.enqueue(Message { id: 2, topic: "orders", payload: "second" })
+
+    let first = q.dequeue() ?? Message { id: 0, topic: "", payload: "" }
+    assert first.id == 1
+    assert q.in_flight_len() == 1
+    assert q.len() == 1
+
+    q.nack(move first)
+    assert q.in_flight_len() == 0
+    assert q.len() == 2
+
+    let again = q.dequeue() ?? Message { id: 0, topic: "", payload: "" }
+    assert again.id == 1
+    assert again.payload == "first"
+    assert q.in_flight_len() == 1
+    q.ack(move again)
+    assert q.in_flight_len() == 0
+
+    let second = q.dequeue() ?? Message { id: 0, topic: "", payload: "" }
+    assert second.id == 2
+    assert second.payload == "second"
+    q.ack(move second)
+    assert q.in_flight_len() == 0
+}
+
+test "ack keeps other messages in flight" {
+    let q = InMemoryQueue.new()
+    q.enqueue(Message { id: 1, topic: "orders", payload: "first" })
+    q.enqueue(Message { id: 2, topic: "orders", payload: "second" })
+
+    let first = q.dequeue() ?? Message { id: 0, topic: "", payload: "" }
+    let second = q.dequeue() ?? Message { id: 0, topic: "", payload: "" }
+    assert q.in_flight_len() == 2
+
+    q.ack(move first)
+    assert q.in_flight_len() == 1
+
+    q.ack(move second)
+    assert q.in_flight_len() == 0
+}
+
+test "ack and nack ignore messages that are not in flight" {
+    let q = InMemoryQueue.new()
+    q.ack(Message { id: 99, topic: "orders", payload: "stray" })
+    assert q.in_flight_len() == 0
+    assert q.len() == 0
+
+    q.nack(Message { id: 99, topic: "orders", payload: "stray" })
+    assert q.in_flight_len() == 0
+    assert q.len() == 0
+    assert q.is_empty()
+}

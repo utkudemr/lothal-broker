@@ -7,24 +7,33 @@ pub struct Message {
     payload: str
 }
 
-/// A FIFO queue held in memory.
+/// A FIFO queue held in memory with in-flight tracking.
 pub struct InMemoryQueue {
-    priv items: std.VecDeque<Message>
+    priv items: std.VecDeque<Message>,
+    priv in_flight: std.Set<u64>
 }
 
 /// Creates an empty in-memory queue.
 pub fn InMemoryQueue.new() -> InMemoryQueue {
-    InMemoryQueue { items: std.VecDeque.new<Message>() }
+    InMemoryQueue {
+        items: std.VecDeque.new<Message>(),
+        in_flight: std.Set.new<u64>()
+    }
 }
 
-/// Number of messages currently in the queue.
+/// Number of ready messages in the queue.
 pub fn InMemoryQueue.len(q: InMemoryQueue) -> u64 {
     q.items.len()
 }
 
-/// True when the queue holds no messages.
+/// True when the queue has no ready messages.
 pub fn InMemoryQueue.is_empty(q: InMemoryQueue) -> bool {
     q.items.is_empty()
+}
+
+/// Number of delivered messages awaiting ack or nack.
+pub fn InMemoryQueue.in_flight_len(q: InMemoryQueue) -> u64 {
+    q.in_flight.len()
 }
 
 /// Moves a message to the back of the queue.
@@ -32,7 +41,24 @@ pub fn InMemoryQueue.enqueue(mut q: InMemoryQueue, move message: Message) {
     q.items.push_back(move message)
 }
 
-/// Removes and returns the oldest message, or None when empty.
+/// Removes and returns the oldest ready message, marking it in flight.
 pub fn InMemoryQueue.dequeue(mut q: InMemoryQueue) -> Option<Message> {
-    q.items.pop_front()
+    let result = q.items.pop_front()
+    if result is .Some(m) {
+        let _ = q.in_flight.insert(m.id)
+    }
+    result
+}
+
+/// Acknowledges an in-flight message. Unknown messages are ignored.
+pub fn InMemoryQueue.ack(mut q: InMemoryQueue, move message: Message) {
+    let _ = q.in_flight.remove(message.id)
+}
+
+/// Negatively acknowledges an in-flight message and requeues it at the front.
+pub fn InMemoryQueue.nack(mut q: InMemoryQueue, move message: Message) {
+    let id = message.id
+    if q.in_flight.remove(id) {
+        q.items.push_front(move message)
+    }
 }
