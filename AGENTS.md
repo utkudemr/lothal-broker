@@ -53,8 +53,12 @@ lothal-broker/
 ├── package.blood              # Package name and entry point
 ├── main.blood                 # Production code
 ├── main_tests.blood           # Tests (written first)
+├── queue.blood                # Message + InMemoryQueue (FIFO)
+├── queue_tests.blood          # Queue tests
 ├── scripts/verify.ps1         # Full verification gate
 ├── docs/tdd-workflow.md       # TDD process and roles
+├── docs/broker-scope.md       # Phase 2A scope and non-goals
+├── docs/roadmap.md            # Phases and status
 └── .opencode/agents/          # Project subagents (tdd-planner, test-author, reviewer)
 ```
 

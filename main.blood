@@ -5,5 +5,12 @@ pub fn hello_world() -> str {
 }
 
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
-    std.sys.Stdio.write_out(hello_world())?
+    let queue = InMemoryQueue.new()
+    if queue.is_empty() {
+        queue.enqueue(Message { id: 1, topic: "greetings", payload: hello_world() })
+    }
+    if queue.len() == 1 {
+        let message = queue.dequeue() ?? Message { id: 0, topic: "", payload: "" }
+        std.sys.Stdio.write_out(message.payload)?
+    }
 }
