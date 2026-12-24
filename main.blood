@@ -1,0 +1,9 @@
+namespace broker
+
+pub fn hello_world() -> str {
+    "hello, world\n"
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out(hello_world())?
+}
