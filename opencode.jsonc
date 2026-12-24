@@ -1,0 +1,18 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // This configuration belongs to the lothal-broker project.
+  // Open this repository as the project root in OpenCode.
+  // Agent roles live in .opencode/agents; working rules are in AGENTS.md.
+  "permissions": [
+    { "action": "read", "resource": "*.env", "effect": "deny" },
+    { "action": "read", "resource": "*.env.*", "effect": "deny" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" },
+
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
+    { "action": "shell", "resource": "blood update *", "effect": "ask" },
+    { "action": "shell", "resource": "blood cache prune *", "effect": "ask" },
+    { "action": "shell", "resource": "Remove-Item *", "effect": "ask" },
+    { "action": "shell", "resource": "rm *", "effect": "ask" }
+  ]
+}

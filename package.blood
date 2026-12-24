@@ -1,0 +1,5 @@
+Package {
+    name: "broker"
+    version: "0.1.0"
+    entry: "broker.main"
+}
