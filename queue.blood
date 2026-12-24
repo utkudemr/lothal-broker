@@ -1,0 +1,38 @@
+namespace broker
+
+/// A message waiting in a broker queue.
+pub struct Message {
+    id: u64
+    topic: str
+    payload: str
+}
+
+/// A FIFO queue held in memory.
+pub struct InMemoryQueue {
+    priv items: std.VecDeque<Message>
+}
+
+/// Creates an empty in-memory queue.
+pub fn InMemoryQueue.new() -> InMemoryQueue {
+    InMemoryQueue { items: std.VecDeque.new<Message>() }
+}
+
+/// Number of messages currently in the queue.
+pub fn InMemoryQueue.len(q: InMemoryQueue) -> u64 {
+    q.items.len()
+}
+
+/// True when the queue holds no messages.
+pub fn InMemoryQueue.is_empty(q: InMemoryQueue) -> bool {
+    q.items.is_empty()
+}
+
+/// Moves a message to the back of the queue.
+pub fn InMemoryQueue.enqueue(mut q: InMemoryQueue, move message: Message) {
+    q.items.push_back(move message)
+}
+
+/// Removes and returns the oldest message, or None when empty.
+pub fn InMemoryQueue.dequeue(mut q: InMemoryQueue) -> Option<Message> {
+    q.items.pop_front()
+}

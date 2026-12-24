@@ -1,0 +1,52 @@
+namespace broker
+
+test "a new queue is empty" {
+    let queue = InMemoryQueue.new()
+    assert queue.len() == 0
+    assert queue.is_empty()
+    assert queue.dequeue().is_none()
+}
+
+test "enqueue then dequeue returns the same message" {
+    let queue = InMemoryQueue.new()
+    let message = Message { id: 1, topic: "orders", payload: "hello" }
+    queue.enqueue(move message)
+
+    assert queue.len() == 1
+    assert !queue.is_empty()
+
+    let got = queue.dequeue()
+    assert got.is_some()
+    if got is .Some(m) {
+        assert m.id == 1
+        assert m.topic == "orders"
+        assert m.payload == "hello"
+    }
+
+    assert queue.len() == 0
+    assert queue.is_empty()
+}
+
+test "dequeue returns messages in FIFO order" {
+    let queue = InMemoryQueue.new()
+    let first = Message { id: 1, topic: "orders", payload: "first" }
+    let second = Message { id: 2, topic: "orders", payload: "second" }
+    queue.enqueue(move first)
+    queue.enqueue(move second)
+
+    let got_first = queue.dequeue()
+    assert got_first.is_some()
+    if got_first is .Some(m) {
+        assert m.id == 1
+        assert m.payload == "first"
+    }
+
+    let got_second = queue.dequeue()
+    assert got_second.is_some()
+    if got_second is .Some(m) {
+        assert m.id == 2
+        assert m.payload == "second"
+    }
+
+    assert queue.dequeue().is_none()
+}
